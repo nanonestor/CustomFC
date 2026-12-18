@@ -48,15 +48,17 @@ internal sealed record FlightComputerOverrides(
 }
 
 internal record FlightMode(string Label, FlightComputerAttitudeTrackTarget Target,
-    FlightComputerRollMode? Roll = null, double3? CustomTarget = null, FlightComputerOverrides? Overrides = null) {
+    FlightComputerRollMode? Roll = null, double3? CustomTarget = null, FlightComputerOverrides? Overrides = null,
+    LiveDirection? Live = null) {
     public FlightComputerRollMode StockRoll => Roll ?? FlightComputerRollMode.Decoupled;
     public bool HasOverrides => Overrides?.Any == true;
-    public VehicleReferenceFrame Frame => EffectiveTrackTarget.GetNavballReferenceFrame(VehicleReferenceFrame.VlfBody);
+    public VehicleReferenceFrame Frame => Live is { } direction ? direction.NavballFrame()
+        : EffectiveTrackTarget.GetNavballReferenceFrame(VehicleReferenceFrame.VlfBody);
     // The game reads CustomTarget as an attitude only under the Custom track target; under None it is a body rate.
     // A None target with a CustomTarget (Ala carte PRO/RET) therefore runs as Custom.
-    // Live targets (LVLH, Flp, Tail) also run as Custom, with CustomTarget recomputed every tick.
+    // A Live direction also runs as Custom; its doubleQuat is written by the UpdateAttitudeTarget postfix.
     public FlightComputerAttitudeTrackTarget EffectiveTrackTarget =>
-        LiveTargets.IsLive(Target) || (Target == FlightComputerAttitudeTrackTarget.None && CustomTarget != null)
+        Live != null || (Target == FlightComputerAttitudeTrackTarget.None && CustomTarget != null)
             ? FlightComputerAttitudeTrackTarget.Custom : Target;
 
     public bool Matches(FlightComputer computer) =>
@@ -136,11 +138,22 @@ internal sealed class ModeController {
     private static void BeforePrepareWorker(Vehicle __instance) {
         var computer = __instance.FlightComputer;
         if(States.TryGetValue(computer.BurnPlan, out var state)) {
-            state.ApplyRequest(__instance, computer);
+            state.ApplyRequest(computer);
         }
     }
 
-    internal void ApplyRequest(Vehicle vehicle, FlightComputer computer) {
+    // Writes the live direction's doubleQuat and rates over the stock result, using the nav the game just built.
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(FlightComputer), "UpdateAttitudeTarget")]
+    private static void OverrideAttitudeTarget(FlightComputer __instance, in FlightComputerNavigation nav) {
+        if(!States.TryGetValue(__instance.BurnPlan, out var state)) return;
+        if(state.Active is { Live: { } direction } mode && mode.Matches(__instance) &&
+           direction.Solve(in nav) is { } target) {
+            __instance.AttitudeTarget = target;
+        }
+    }
+
+    internal void ApplyRequest(FlightComputer computer) {
         _combined = CombinedControl;
         if(Active != null && !Active.Matches(computer)) {
             // A stock command or another mod took over. Never restore over its selection.
@@ -154,10 +167,7 @@ internal sealed class ModeController {
             Active = _requested = null;
             return;
         }
-        if(Standby || Active == _requested) {
-            UpdateLiveTarget(vehicle, computer);
-            return;
-        }
+        if(Standby || Active == _requested) return;
 
         // Put back the previous mode's overrides before applying anything new.
         if(Active?.HasOverrides == true) RestoreTuning(computer);
@@ -186,16 +196,6 @@ internal sealed class ModeController {
         }
 
         Active = _requested;
-        UpdateLiveTarget(vehicle, computer);
-    }
-
-    // Live targets depend on the vehicle's current state, so the euler is recomputed each tick while the mode is held.
-    private void UpdateLiveTarget(Vehicle vehicle, FlightComputer computer) {
-        if(Active == null || !LiveTargets.IsLive(Active.Target)) return;
-        var nav = FlightComputerNavigation.CreateFromPhysicsStates(vehicle.Parent, vehicle.GetPhysicsStates(), vehicle.Helm2Body, vehicle.HelmOriginBody, vehicle.Target, vehicle.TargetPart);
-        if(LiveTargets.CustomEuler(Active.Target, in nav) is { } euler) {
-            computer.CustomAttitudeTarget = euler;
-        }
     }
 
     private void RestoreTuning(FlightComputer computer) {

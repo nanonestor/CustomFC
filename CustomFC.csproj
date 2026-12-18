@@ -12,6 +12,12 @@
   <Import Project="CustomFC.csproj.user.props" Condition="Exists('CustomFC.csproj.user.props')" />
 
   <ItemGroup>
+    <!-- decompiled/ is read-only reference source for the game and must not be compiled into the mod -->
+    <Compile Remove="decompiled\**" />
+    <Compile Remove="tools\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Lib.Harmony" Version="2.4.2" />
     <PackageReference Include="StarMap.API" Version="0.3.6" />
     <Reference Include="ModMenu.Attributes">

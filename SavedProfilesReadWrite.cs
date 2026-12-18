@@ -12,6 +12,7 @@ namespace CustomFC;
 // Full FlightComputer state for one saved mode. Null CustomAttitudeTarget means no custom attitude, which is also how rate modes are stored.
 // AttitudeFrame is written for reference only. It is derived from AttitudeTrackTarget when the mode is applied.
 // Front is the VehicleFront label, or null for stock.
+// Live is the LiveDirection the mode holds, or null. When set, AttitudeTrackTarget is None and CustomAttitudeTarget is null.
 internal sealed record SavedMode(
     string Label,
     FlightComputerAttitudeTrackTarget AttitudeTrackTarget,
@@ -22,12 +23,14 @@ internal sealed record SavedMode(
     FlightComputerManualThrustMode ManualThrustMode,
     float AngleDeadband,
     float RateLimit,
-    string? Front) {
+    string? Front,
+    LiveDirection? Live = null) {
 
     // Methods, not properties, so the JSON serializer does not write them out.
     public FlightMode ToFlightMode() => new(Label, AttitudeTrackTarget, RollMode,
         CustomAttitudeTarget is { Length: 3 } c ? new double3(c[0], c[1], c[2]) : null,
-        new FlightComputerOverrides(BurnMode, ManualThrustMode, null, AngleDeadband, RateLimit));
+        new FlightComputerOverrides(BurnMode, ManualThrustMode, null, AngleDeadband, RateLimit),
+        Live);
 
     public VehicleFront? FindFront() => Front == null ? null : VehicleFront.Options.FirstOrDefault(f => f.Label == Front);
 }
@@ -84,13 +87,14 @@ internal static class SavedProfilesReadWrite {
 
     // Copies the live FlightComputer state. Custom attitude is kept only under the Custom track target,
     // because the game reads CustomAttitudeTarget as a body rate under None.
-    public static SavedMode Capture(string label, FlightComputer computer, VehicleFront? front) {
-        var target = computer.AttitudeTrackTarget;
-        double[]? custom = target == FlightComputerAttitudeTrackTarget.Custom
+    // A live direction is stored by name, since its doubleQuat is recomputed every tick.
+    public static SavedMode Capture(string label, FlightComputer computer, VehicleFront? front, LiveDirection? live) {
+        var target = live != null ? FlightComputerAttitudeTrackTarget.None : computer.AttitudeTrackTarget;
+        double[]? custom = live == null && target == FlightComputerAttitudeTrackTarget.Custom
             ? [computer.CustomAttitudeTarget.X, computer.CustomAttitudeTarget.Y, computer.CustomAttitudeTarget.Z]
             : null;
         return new SavedMode(label, target, computer.AttitudeFrame, computer.RollMode, custom,
-            computer.BurnMode, computer.ManualThrustMode, computer.AngleDeadband, computer.RateLimit, front?.Label);
+            computer.BurnMode, computer.ManualThrustMode, computer.AngleDeadband, computer.RateLimit, front?.Label, live);
     }
 
     private static bool Commit(List<SavedMode> next) {
@@ -103,12 +107,11 @@ internal static class SavedProfilesReadWrite {
         return true;
     }
 
-    // Seeded on first run so the saved mode path can be tested. It uses the PRO attitude from the OVEL row in CustomFCMain.
-    private static SavedMode SeedTestMode() {
-        var pro = VehicleReferenceFrame.VlfBody.QuaternionToEulerAngles(FlightComputerAttitudeTrackTargetEx.YAW_FLIP) + new double3(0, MathF.PI, 0);
-        return new SavedMode("Test PRO", FlightComputerAttitudeTrackTarget.Custom, VehicleReferenceFrame.VlfBody,
-            FlightComputerRollMode.Decoupled, [pro.X, pro.Y, pro.Z],
+    // Seeded on first run so the saved mode path can be tested. It holds the live Prograde direction.
+    private static SavedMode SeedTestMode() =>
+        new("Test PRO", FlightComputerAttitudeTrackTarget.None, VehicleReferenceFrame.VlfBody,
+            FlightComputerRollMode.Decoupled, null,
             FlightComputerBurnMode.Manual, FlightComputerManualThrustMode.Direct,
-            FlightComputerAttitudeProfile.Balanced.GetDeadband(), FlightComputerAttitudeProfile.Balanced.GetRateLimit(), null);
-    }
+            FlightComputerAttitudeProfile.Balanced.GetDeadband(), FlightComputerAttitudeProfile.Balanced.GetRateLimit(), null,
+            LiveDirection.Prograde);
 }   
