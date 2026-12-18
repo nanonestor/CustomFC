@@ -7,10 +7,12 @@ namespace CustomFC;
 // matching stock FlightComputerAttitudeTrackTarget, but every tick from VehicleReferenceFrameEx, so the mod never
 // uses the stock enum or a euler angle for them.
 // OVEL uses the velocity-frame set (Prograde..Outward); ORBIT uses the local vertical set (Ahead..RadialOut).
+// TGT uses the target set (Toward, Away, Align, Antivel), which needs a selected navigation target.
 internal enum LiveDirection {
     Prograde, Retrograde, Normal, AntiNormal, Inward, Outward,
     Ahead, Behind, RadialIn, RadialOut,
-    Forward, Backward, Up, Down
+    Forward, Backward, Up, Down,
+    Toward, Away, Align, Antivel
 }
 
 internal static class LiveDirections {
@@ -18,6 +20,7 @@ internal static class LiveDirections {
     public static VehicleReferenceFrame NavballFrame(this LiveDirection direction) => direction switch {
         LiveDirection.Forward or LiveDirection.Backward or LiveDirection.Up or LiveDirection.Down => VehicleReferenceFrame.EnuBody,
         LiveDirection.Ahead or LiveDirection.Behind or LiveDirection.RadialIn or LiveDirection.RadialOut => VehicleReferenceFrame.Lvlh,
+        LiveDirection.Toward or LiveDirection.Away or LiveDirection.Align or LiveDirection.Antivel => VehicleReferenceFrame.Dock,
         _ => VehicleReferenceFrame.VlfBody
     };
 
@@ -55,6 +58,14 @@ internal static class LiveDirections {
                 VehicleReferenceFrameEx.GetVlfFrameRatesCci(parent.Mass, pos, vel)),
             LiveDirection.Inward => (Flip(VehicleReferenceFrameEx.GetVlfBody2Cci(pos, vel), FlightComputerAttitudeTrackTargetEx.PITCH_DOWN),
                 VehicleReferenceFrameEx.GetVlfFrameRatesCci(parent.Mass, pos, vel)),
+            LiveDirection.Toward => (VehicleReferenceFrameEx.GetTgt2Cci(pos, nav.Target),
+                VehicleReferenceFrameEx.GetTgtFrameRatesCci(pos, vel, nav.Target)),
+            LiveDirection.Away => (Flip(VehicleReferenceFrameEx.GetTgt2Cci(pos, nav.Target), FlightComputerAttitudeTrackTargetEx.PITCH_FLIP),
+                VehicleReferenceFrameEx.GetTgtFrameRatesCci(pos, vel, nav.Target)),
+            LiveDirection.Align => (VehicleReferenceFrameEx.GetDock2Cci(nav.Target),
+                VehicleReferenceFrameEx.GetDockFrameRatesCci(nav.Target)),
+            LiveDirection.Antivel => (Flip(VehicleReferenceFrameEx.GetTvel2Cci(pos, vel, nav.Target), FlightComputerAttitudeTrackTargetEx.PITCH_FLIP),
+                double3.Zero),
             _ => ((doubleQuat?)null, double3.Zero)
         };
         if(target2Cci is not { } q) return null;

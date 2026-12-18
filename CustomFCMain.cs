@@ -467,13 +467,13 @@ public class CustomFC {
         }
 
         if(_selectedFCAttCategory == "TGT") {
-            if(Helpers.DrawCustomButton("Target Prograde", mode.Live == null && mode.Target == FlightComputerAttitudeTrackTarget.Forward, Held(held, h => h.Live == null && h.Target == FlightComputerAttitudeTrackTarget.Forward))) {
-                state.Configure(StockDirection(mode, FlightComputerAttitudeTrackTarget.Forward));
-            }
+            DrawLiveButton(state, mode, held, "Toward", LiveDirection.Toward);
             ImGui.SameLine();
-            if(Helpers.DrawCustomButton("Target Retrograde", mode.Live == null && mode.Target == FlightComputerAttitudeTrackTarget.Backward, Held(held, h => h.Live == null && h.Target == FlightComputerAttitudeTrackTarget.Backward))) {
-                state.Configure(StockDirection(mode, FlightComputerAttitudeTrackTarget.Backward));
-            }
+            DrawLiveButton(state, mode, held, "Away", LiveDirection.Away);
+            ImGui.SameLine();
+            DrawLiveButton(state, mode, held, "Align", LiveDirection.Align);
+            ImGui.SameLine();
+            DrawLiveButton(state, mode, held, "Antivel", LiveDirection.Antivel);
         }
 
         ImGui.NewLine();
