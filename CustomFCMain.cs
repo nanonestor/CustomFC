@@ -122,7 +122,8 @@ public class CustomFC {
                 ImGui.SameLine();
                 // Picks the color of both the rim arrow and the inclination line.
 
-                ImGui.ColorPicker4("Color", ref _arrowLineColor);
+
+                ImGui.ColorEdit4("Color", ref _arrowLineColor, ImGuiColorEditFlags.NoInputs);
 
                 if(Helpers.DrawCustomButton("By inclination", _azimuthByInclination)) {
                     _azimuthByInclination = true;
@@ -430,13 +431,13 @@ public class CustomFC {
 
 
         if(_selectedFCAttCategory == "ORBIT") {
-            DrawLiveButton(state, mode, held, "Ahead", LiveDirection.Ahead);
+            DrawLiveButton(state, mode, held, "AHEAD", LiveDirection.Ahead);
             ImGui.SameLine();
-            DrawLiveButton(state, mode, held, "Behind", LiveDirection.Behind);
+            DrawLiveButton(state, mode, held, "BEHIND", LiveDirection.Behind);
             ImGui.SameLine();
-            DrawLiveButton(state, mode, held, "Radial In", LiveDirection.RadialIn);
+            DrawLiveButton(state, mode, held, "RI", LiveDirection.RadialIn);
             ImGui.SameLine();
-            DrawLiveButton(state, mode, held, "Radial Out", LiveDirection.RadialOut);
+            DrawLiveButton(state, mode, held, "RO", LiveDirection.RadialOut);
         }
 
 
@@ -467,15 +468,15 @@ public class CustomFC {
         }
 
         if(_selectedFCAttCategory == "TGT") {
-            DrawLiveButton(state, mode, held, "Toward", LiveDirection.Toward);
+            DrawLiveButton(state, mode, held, "TOWARD", LiveDirection.Toward);
             ImGui.SameLine();
-            DrawLiveButton(state, mode, held, "Away", LiveDirection.Away);
+            DrawLiveButton(state, mode, held, "AWAY", LiveDirection.Away);
             ImGui.SameLine();
-            DrawLiveButton(state, mode, held, "Align", LiveDirection.Align);
+            DrawLiveButton(state, mode, held, "ALIGN", LiveDirection.Align);
             ImGui.SameLine();
-            DrawLiveButton(state, mode, held, "Antivel", LiveDirection.Antivel);
+            DrawLiveButton(state, mode, held, "RETRO", LiveDirection.Antivel);
             ImGui.SameLine();
-            DrawLiveButton(state, mode, held, "Vel", LiveDirection.Vel);
+            DrawLiveButton(state, mode, held, "PRO", LiveDirection.Vel);
         }
 
         ImGui.NewLine();
