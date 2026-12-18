@@ -332,15 +332,22 @@ public class CustomFC {
     // Live direction button. Highlights when the mode holds this direction, and halos when Standby holds it.
     private static void DrawLiveButton(ModeController state, AlaCarteMode mode, AlaCarteMode? held, string label, LiveDirection direction) {
         if(Helpers.DrawCustomButton(label, mode.Live == direction, Held(held, h => h.Live == direction))) {
+            // A live direction has no custom target to offset, so the offset ends here.
+            ClearOffset();
             state.Configure(mode with { Target = FlightComputerAttitudeTrackTarget.None, CustomTarget = null, Live = direction });
         }
     }
 
     // Stock flight-path targets (ATMO, TGT). They replace any custom offset or custom target, so none is left behind.
     private static AlaCarteMode StockDirection(AlaCarteMode mode, FlightComputerAttitudeTrackTarget target) {
+        ClearOffset();
+        return mode with { Target = target, CustomTarget = null, Live = null };
+    }
+
+    // Turns the custom attitude offset off and forgets the value it last wrote.
+    private static void ClearOffset() {
         _customAttitudeOffset = false;
         _offsetApplied = null;
-        return mode with { Target = target, CustomTarget = null, Live = null };
     }
 
     private static void ToggleStandby(ModeController state) {
@@ -524,6 +531,9 @@ public class CustomFC {
         }
         ImGui.NewLine();
 
+        // A live direction is held by the flight computer each tick, so the offset cannot be applied with it.
+        if(state.AlaCarte.Live != null) ClearOffset();
+
         if(_customAttitudeOffset) {
             // A direction picked since the last frame becomes the new base, and the sliders start again from zero.
             var current = state.AlaCarte;
@@ -563,7 +573,7 @@ public class CustomFC {
             var target = (_offsetBase ?? new double3(0, 0, 0)) + offset;
             _offsetApplied = target;
             // Live directions are computed each tick, so the offset does not apply while one is selected.
-            if(current.Live == null && current.CustomTarget != target) {
+            if(current.CustomTarget != target) {
                 state.Configure(current with { Target = FlightComputerAttitudeTrackTarget.Custom, CustomTarget = target });
             }
 
