@@ -474,6 +474,8 @@ public class CustomFC {
             DrawLiveButton(state, mode, held, "Align", LiveDirection.Align);
             ImGui.SameLine();
             DrawLiveButton(state, mode, held, "Antivel", LiveDirection.Antivel);
+            ImGui.SameLine();
+            DrawLiveButton(state, mode, held, "Vel", LiveDirection.Vel);
         }
 
         ImGui.NewLine();

@@ -12,7 +12,7 @@ internal enum LiveDirection {
     Prograde, Retrograde, Normal, AntiNormal, Inward, Outward,
     Ahead, Behind, RadialIn, RadialOut,
     Forward, Backward, Up, Down,
-    Toward, Away, Align, Antivel
+    Toward, Away, Align, Antivel, Vel
 }
 
 internal static class LiveDirections {
@@ -20,7 +20,7 @@ internal static class LiveDirections {
     public static VehicleReferenceFrame NavballFrame(this LiveDirection direction) => direction switch {
         LiveDirection.Forward or LiveDirection.Backward or LiveDirection.Up or LiveDirection.Down => VehicleReferenceFrame.EnuBody,
         LiveDirection.Ahead or LiveDirection.Behind or LiveDirection.RadialIn or LiveDirection.RadialOut => VehicleReferenceFrame.Lvlh,
-        LiveDirection.Toward or LiveDirection.Away or LiveDirection.Align or LiveDirection.Antivel => VehicleReferenceFrame.Dock,
+        LiveDirection.Toward or LiveDirection.Away or LiveDirection.Align or LiveDirection.Antivel or LiveDirection.Vel => VehicleReferenceFrame.Dock,
         _ => VehicleReferenceFrame.VlfBody
     };
 
@@ -65,6 +65,8 @@ internal static class LiveDirections {
             LiveDirection.Align => (VehicleReferenceFrameEx.GetDock2Cci(nav.Target),
                 VehicleReferenceFrameEx.GetDockFrameRatesCci(nav.Target)),
             LiveDirection.Antivel => (Flip(VehicleReferenceFrameEx.GetTvel2Cci(pos, vel, nav.Target), FlightComputerAttitudeTrackTargetEx.PITCH_FLIP),
+                double3.Zero),
+            LiveDirection.Vel => (VehicleReferenceFrameEx.GetTvel2Cci(pos, vel, nav.Target),
                 double3.Zero),
             _ => ((doubleQuat?)null, double3.Zero)
         };
