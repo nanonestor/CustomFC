@@ -336,6 +336,13 @@ public class CustomFC {
         }
     }
 
+    // Stock flight-path targets (ATMO, TGT). They replace any custom offset or custom target, so none is left behind.
+    private static AlaCarteMode StockDirection(AlaCarteMode mode, FlightComputerAttitudeTrackTarget target) {
+        _customAttitudeOffset = false;
+        _offsetApplied = null;
+        return mode with { Target = target, CustomTarget = null, Live = null };
+    }
+
     private static void ToggleStandby(ModeController state) {
         if(state.Standby) {
             state.Standby = false;
@@ -418,17 +425,13 @@ public class CustomFC {
 
 
         if(_selectedFCAttCategory == "ORBIT") {
-            DrawLiveButton(state, mode, held, "Orbit Prograde", LiveDirection.Prograde);
+            DrawLiveButton(state, mode, held, "Ahead", LiveDirection.Ahead);
             ImGui.SameLine();
-            DrawLiveButton(state, mode, held, "Orbit Retrograde", LiveDirection.Retrograde);
+            DrawLiveButton(state, mode, held, "Behind", LiveDirection.Behind);
             ImGui.SameLine();
-            DrawLiveButton(state, mode, held, "Orbit Normal", LiveDirection.Normal);
+            DrawLiveButton(state, mode, held, "Radial In", LiveDirection.RadialIn);
             ImGui.SameLine();
-            DrawLiveButton(state, mode, held, "Orbit Anti-Normal", LiveDirection.AntiNormal);
-            ImGui.SameLine();
-            DrawLiveButton(state, mode, held, "Orbit Radial In", LiveDirection.RadialIn);
-            ImGui.SameLine();
-            DrawLiveButton(state, mode, held, "Orbit Radial Out", LiveDirection.RadialOut);
+            DrawLiveButton(state, mode, held, "Radial Out", LiveDirection.RadialOut);
         }
 
 
@@ -450,21 +453,21 @@ public class CustomFC {
 
         if(_selectedFCAttCategory == "ATMO") {
             if(Helpers.DrawCustomButton("Atmo Prograde", mode.Live == null && mode.Target == FlightComputerAttitudeTrackTarget.Forward, Held(held, h => h.Live == null && h.Target == FlightComputerAttitudeTrackTarget.Forward))) {
-                state.Configure(mode with { Target = FlightComputerAttitudeTrackTarget.Forward, Live = null });
+                state.Configure(StockDirection(mode, FlightComputerAttitudeTrackTarget.Forward));
             }
             ImGui.SameLine();
             if(Helpers.DrawCustomButton("Atmo Retrograde", mode.Live == null && mode.Target == FlightComputerAttitudeTrackTarget.Backward, Held(held, h => h.Live == null && h.Target == FlightComputerAttitudeTrackTarget.Backward))) {
-                state.Configure(mode with { Target = FlightComputerAttitudeTrackTarget.Backward, Live = null });
+                state.Configure(StockDirection(mode, FlightComputerAttitudeTrackTarget.Backward));
             }
         }
 
         if(_selectedFCAttCategory == "TGT") {
             if(Helpers.DrawCustomButton("Target Prograde", mode.Live == null && mode.Target == FlightComputerAttitudeTrackTarget.Forward, Held(held, h => h.Live == null && h.Target == FlightComputerAttitudeTrackTarget.Forward))) {
-                state.Configure(mode with { Target = FlightComputerAttitudeTrackTarget.Forward, Live = null });
+                state.Configure(StockDirection(mode, FlightComputerAttitudeTrackTarget.Forward));
             }
             ImGui.SameLine();
             if(Helpers.DrawCustomButton("Target Retrograde", mode.Live == null && mode.Target == FlightComputerAttitudeTrackTarget.Backward, Held(held, h => h.Live == null && h.Target == FlightComputerAttitudeTrackTarget.Backward))) {
-                state.Configure(mode with { Target = FlightComputerAttitudeTrackTarget.Backward, Live = null });
+                state.Configure(StockDirection(mode, FlightComputerAttitudeTrackTarget.Backward));
             }
         }
 

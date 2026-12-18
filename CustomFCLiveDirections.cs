@@ -6,16 +6,18 @@ namespace CustomFC;
 // Directions the mod holds with a live doubleQuat target. Each one solves the same quaternion and rates as the
 // matching stock FlightComputerAttitudeTrackTarget, but every tick from VehicleReferenceFrameEx, so the mod never
 // uses the stock enum or a euler angle for them.
+// OVEL uses the velocity-frame set (Prograde..Outward); ORBIT uses the local vertical set (Ahead..RadialOut).
 internal enum LiveDirection {
     Prograde, Retrograde, Normal, AntiNormal, Inward, Outward,
-    Forward, Backward, Up, Down, RadialIn, RadialOut
+    Ahead, Behind, RadialIn, RadialOut,
+    Forward, Backward, Up, Down
 }
 
 internal static class LiveDirections {
     // The navball frame the direction is shown against, matching the stock GetNavballReferenceFrame mapping.
     public static VehicleReferenceFrame NavballFrame(this LiveDirection direction) => direction switch {
         LiveDirection.Forward or LiveDirection.Backward or LiveDirection.Up or LiveDirection.Down => VehicleReferenceFrame.EnuBody,
-        LiveDirection.RadialIn or LiveDirection.RadialOut => VehicleReferenceFrame.Lvlh,
+        LiveDirection.Ahead or LiveDirection.Behind or LiveDirection.RadialIn or LiveDirection.RadialOut => VehicleReferenceFrame.Lvlh,
         _ => VehicleReferenceFrame.VlfBody
     };
 
@@ -33,6 +35,10 @@ internal static class LiveDirections {
                 VehicleReferenceFrameEx.GetTailFrameRatesCci(parent, pos, vel)),
             LiveDirection.Down => (Flip(VehicleReferenceFrameEx.GetTail2Cci(parent, pos, vel), FlightComputerAttitudeTrackTargetEx.PITCH_FLIP),
                 VehicleReferenceFrameEx.GetTailFrameRatesCci(parent, pos, vel)),
+            LiveDirection.Ahead => (VehicleReferenceFrameEx.GetLvlh2Cci(pos, vel),
+                VehicleReferenceFrameEx.GetLvlhFrameRatesCci(pos, vel)),
+            LiveDirection.Behind => (Flip(VehicleReferenceFrameEx.GetLvlh2Cci(pos, vel), FlightComputerAttitudeTrackTargetEx.YAW_FLIP),
+                VehicleReferenceFrameEx.GetLvlhFrameRatesCci(pos, vel)),
             LiveDirection.RadialOut => (Flip(VehicleReferenceFrameEx.GetLvlh2Cci(pos, vel), FlightComputerAttitudeTrackTargetEx.PITCH_UP),
                 VehicleReferenceFrameEx.GetLvlhFrameRatesCci(pos, vel)),
             LiveDirection.RadialIn => (Flip(VehicleReferenceFrameEx.GetLvlh2Cci(pos, vel), FlightComputerAttitudeTrackTargetEx.PITCH_DOWN),
