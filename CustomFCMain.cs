@@ -560,16 +560,22 @@ public class CustomFC {
                 _customAttitudeYaw = 0f;
             }
 
-            if(ImGui.SliderFloat("Roll", ref _customAttitudeRoll, -90f, 90f)) {
-            }
-            ImGui.SameLine();
-            if(Helpers.DrawCustomButton("Reset##Roll", false)) {
-                _customAttitudeRoll = 0f;
-         
+            // Roll only has a reference direction in Up or Down mode, so the roll offset is ignored otherwise.
+            bool rollAvailable = current.Roll is FlightComputerRollMode.Up or FlightComputerRollMode.Down;
+            if(rollAvailable) {
+                if(ImGui.SliderFloat("Roll", ref _customAttitudeRoll, -90f, 90f)) {
+                }
+                ImGui.SameLine();
+                if(Helpers.DrawCustomButton("Reset##Roll", false)) {
+                    _customAttitudeRoll = 0f;
+                }
+            } else {
+                ImGui.Text("< Roll unavailable unless in Up or Down mode >");
             }
 
             // Euler order is roll (X), pitch (Y), yaw (Z), matching the XZY conversion in VehicleReferenceFrameEx. The offset is added to the base direction.
-            var offset = new double3(MathF.PI / 180f * _customAttitudeRoll, MathF.PI / 180f * _customAttitudePitch, MathF.PI / 180f * _customAttitudeYaw);
+            float rollDeg = rollAvailable ? _customAttitudeRoll : 0f;
+            var offset = new double3(MathF.PI / 180f * rollDeg, MathF.PI / 180f * _customAttitudePitch, MathF.PI / 180f * _customAttitudeYaw);
             var target = (_offsetBase ?? new double3(0, 0, 0)) + offset;
             _offsetApplied = target;
             if(live) {
