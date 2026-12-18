@@ -61,7 +61,35 @@ public class CustomFC {
 
         // Initialize or load saved flightcomputer mode profiles here if needed into a Dict.
         SavedProfilesReadWrite.LoadProfiles();
+        CustomFCSettings.Load();
     }
+
+    // Copies the saved window and button state into the statics.
+    internal static void ApplySettings(CustomFCSettingsData data) {
+        _open = data.WindowOpen;
+        _selectedFCAttCategory = data.SelectedCategory is "STAR" or "OVEL" or "ORBIT" or "SURF" or "ATMO" or "TGT"
+            ? data.SelectedCategory : "STAR";
+        _customAttitudeProfile = data.CustomAttitudeProfile;
+        _customAttitudeOffset = data.CustomAttitudeOffset;
+        _showAzimuth = data.ShowAzimuth;
+        _azimuthByInclination = data.AzimuthByInclination;
+        _inclinationEcliptic = data.InclinationEcliptic;
+        _inclinationDeg = data.InclinationDeg;
+        _directAzimuthDeg = data.DirectAzimuthDeg;
+        _arrowLineColor = CustomFCSettings.ToFloat4(data.ArrowLineColor);
+    }
+
+    private static CustomFCSettingsData CaptureSettings() => new(
+        _open,
+        _selectedFCAttCategory,
+        _customAttitudeProfile,
+        _customAttitudeOffset,
+        _showAzimuth,
+        _azimuthByInclination,
+        _inclinationEcliptic,
+        _inclinationDeg,
+        _directAzimuthDeg,
+        CustomFCSettings.ToArray(_arrowLineColor));
 
 
     [HarmonyPatch(typeof(KSA.Program), nameof(KSA.Program.DrawProgramMenusHook))]
@@ -81,6 +109,7 @@ public class CustomFC {
 
     [StarMapBeforeGui]
     public static void Draw(double dt) {
+        CustomFCSettings.SaveIfChanged(CaptureSettings());
         AzimuthSolution? azimuthSolution = null;
         if(_showAzimuth && KSA.Program.ControlledVehicle is { } azimuthVehicle) {
             azimuthSolution = SolveAzimuth(azimuthVehicle);
