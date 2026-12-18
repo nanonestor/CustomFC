@@ -513,7 +513,7 @@ public class CustomFC {
         ConsoleWidgets.RegionHeader("Offset");
 
         // in the button draws "None" when custom offset is not active, otherwise shows "Custom Offset'
-        if(Helpers.DrawCustomButton(_customAttitudeOffset ? "Custom Offset" : "None", !_customAttitudeOffset)) {
+        if(Helpers.DrawCustomButton(_customAttitudeOffset ? "Custom Offset" : "None", _customAttitudeOffset)) {
             _customAttitudeOffset = !_customAttitudeOffset;
             // Start from the current direction so the highlight is right on the frame the offset turns on.
             if(_customAttitudeOffset) _offsetBase = state.AlaCarte.CustomTarget;
