@@ -49,7 +49,7 @@ internal sealed record FlightComputerOverrides(
 
 internal record FlightMode(string Label, FlightComputerAttitudeTrackTarget Target,
     FlightComputerRollMode? Roll = null, double3? CustomTarget = null, FlightComputerOverrides? Overrides = null,
-    LiveDirection? Live = null) {
+    LiveDirection? Live = null, double3? LiveOffset = null) {
     public FlightComputerRollMode StockRoll => Roll ?? FlightComputerRollMode.Decoupled;
     public bool HasOverrides => Overrides?.Any == true;
     public VehicleReferenceFrame Frame => Live is { } direction ? direction.NavballFrame()
@@ -149,6 +149,10 @@ internal sealed class ModeController {
         if(!States.TryGetValue(__instance.BurnPlan, out var state)) return;
         if(state.Active is { Live: { } direction } mode && mode.Matches(__instance) &&
            direction.Solve(in nav) is { } target) {
+            // The offset is an euler rotation in the live frame, placed in front of the direction as the stock Custom target does.
+            if(mode.LiveOffset is { } offset) {
+                target.Target2Cci = doubleQuat.Concatenate(mode.Frame.EulerAnglesToQuaternion(offset), target.Target2Cci);
+            }
             __instance.AttitudeTarget = target;
         }
     }

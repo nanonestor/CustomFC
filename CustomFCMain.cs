@@ -332,8 +332,6 @@ public class CustomFC {
     // Live direction button. Highlights when the mode holds this direction, and halos when Standby holds it.
     private static void DrawLiveButton(ModeController state, AlaCarteMode mode, AlaCarteMode? held, string label, LiveDirection direction) {
         if(Helpers.DrawCustomButton(label, mode.Live == direction, Held(held, h => h.Live == direction))) {
-            // A live direction has no custom target to offset, so the offset ends here.
-            ClearOffset();
             state.Configure(mode with { Target = FlightComputerAttitudeTrackTarget.None, CustomTarget = null, Live = direction });
         }
     }
@@ -341,7 +339,7 @@ public class CustomFC {
     // Stock flight-path targets (ATMO, TGT). They replace any custom offset or custom target, so none is left behind.
     private static AlaCarteMode StockDirection(AlaCarteMode mode, FlightComputerAttitudeTrackTarget target) {
         ClearOffset();
-        return mode with { Target = target, CustomTarget = null, Live = null };
+        return mode with { Target = target, CustomTarget = null, Live = null, LiveOffset = null };
     }
 
     // Turns the custom attitude offset off and forgets the value it last wrote.
@@ -520,7 +518,9 @@ public class CustomFC {
             if(!_customAttitudeOffset && _offsetApplied != null) {
                 // Turning the offset off returns the direction to the one it was added to.
                 var current = state.AlaCarte;
-                if(current.CustomTarget == _offsetApplied) {
+                if(current.Live != null) {
+                    state.Configure(current with { LiveOffset = null });
+                } else if(current.CustomTarget == _offsetApplied) {
                     state.Configure(current with {
                         Target = _offsetBase == null ? FlightComputerAttitudeTrackTarget.None : FlightComputerAttitudeTrackTarget.Custom,
                         CustomTarget = _offsetBase
@@ -531,14 +531,14 @@ public class CustomFC {
         }
         ImGui.NewLine();
 
-        // A live direction is held by the flight computer each tick, so the offset cannot be applied with it.
-        if(state.AlaCarte.Live != null) ClearOffset();
-
         if(_customAttitudeOffset) {
             // A direction picked since the last frame becomes the new base, and the sliders start again from zero.
             var current = state.AlaCarte;
-            if(_offsetApplied == null || current.CustomTarget != _offsetApplied) {
-                _offsetBase = current.CustomTarget;
+            // A live direction is the base the offset is rotated from, so its base is zero. A stock direction's base is its custom target.
+            bool live = current.Live != null;
+            double3? applied = live ? current.LiveOffset : current.CustomTarget;
+            if(_offsetApplied == null || applied != _offsetApplied) {
+                _offsetBase = live ? null : current.CustomTarget;
                 _customAttitudePitch = _customAttitudeYaw = _customAttitudeRoll = 0f;
             }
 
@@ -572,8 +572,10 @@ public class CustomFC {
             var offset = new double3(MathF.PI / 180f * _customAttitudeRoll, MathF.PI / 180f * _customAttitudePitch, MathF.PI / 180f * _customAttitudeYaw);
             var target = (_offsetBase ?? new double3(0, 0, 0)) + offset;
             _offsetApplied = target;
-            // Live directions are computed each tick, so the offset does not apply while one is selected.
-            if(current.CustomTarget != target) {
+            if(live) {
+                // ModeController rotates the solved live direction by this offset each tick.
+                if(current.LiveOffset != target) state.Configure(current with { LiveOffset = target });
+            } else if(current.CustomTarget != target) {
                 state.Configure(current with { Target = FlightComputerAttitudeTrackTarget.Custom, CustomTarget = target });
             }
 
