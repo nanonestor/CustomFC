@@ -10,6 +10,7 @@ CustomFC adds a window to manage added game items!
     - exposes the attitude profile for you to adjust (the rate and angle the flightcomputer uses to determine how agressively to match the flight mode it should act on)
     - has a STANDBY mode where you can lock the current flight mode while you work on selecting options for your next wanted mode.
 - PRE tab is where you can save the current flightcomputer mode being used for future use!  no limit to how many you can add.
+- DOCK tab adds a custom docking cam / viewport with toggle settings for what is displayed.  Dropdown menus in the tab lets you quickly select the host and target docking connectors to use!
 
 
 ## But wait - there's more!  
