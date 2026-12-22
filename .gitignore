@@ -1,6 +1,7 @@
 bin/
 obj/
 decompiled/
+tools/
 
 # Local machine-specific overrides (e.g. KSAGameDir), never committed
 *.csproj.user
