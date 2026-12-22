@@ -10,7 +10,10 @@ internal static class AzimuthSolver {
     // Unit CCI direction of the horizontal inertial velocity that yields the requested inclination.
     // The orbit normal is r x v and the vertical part of v is parallel to r, so this heading alone
     // fixes the inclination. The reference pole is the body's spin axis (equatorial) or the ecliptic pole.
-    // Clamped is set when the inclination is below |latitude|; the closest reachable heading is returned.
+    // The inclination magnitude is |s| (0-90, always prograde). The sign selects which of the two
+    // headings with that inclination is used: positive heads toward north of east (plane tilted up),
+    // negative heads toward south of east (plane tilted down). Both are prograde.
+    // Clamped is set when |s| is below the latitude; the single tangent heading (east) is returned.
     public static bool TrySolveInertialDirection(Vehicle vehicle, double inclinationDeg, bool ecliptic, out double3 inertialDirection, out bool clamped) {
         inertialDirection = default;
         clamped = false;
@@ -35,19 +38,25 @@ internal static class AzimuthSolver {
             return false;
 
         double phi0 = Math.Atan2(b, a);
-        double target = Math.Cos(inclinationDeg * Math.PI / 180.0);
+        // Inclination magnitude |s| gives cos(i) = cos(|s|) >= 0 (prograde). The two roots phi0 +/- acos(ratio)
+        // have the same inclination and mirror each other across east; the sign of s picks the side.
+        double magnitudeRad = Math.Clamp(Math.Abs(inclinationDeg), 0.0, 90.0) * Math.PI / 180.0;
+        double target = Math.Cos(magnitudeRad);
         double ratio = target / amplitude;
-        clamped = Math.Abs(ratio) > 1.0;
+        clamped = ratio > 1.0;
 
         double headingRad;
         if(clamped) {
-            headingRad = target > 0.0 ? phi0 : phi0 + Math.PI;
+            headingRad = phi0;
         } else {
             double spread = Math.Acos(ratio);
             double candidateHigh = phi0 + spread;
             double candidateLow = phi0 - spread;
-            // Prefer the root that heads toward north.
-            headingRad = Math.Cos(candidateHigh) >= Math.Cos(candidateLow) ? candidateHigh : candidateLow;
+            double northHigh = Math.Cos(candidateHigh);
+            double northLow = Math.Cos(candidateLow);
+            // Positive: the root heading more toward north. Negative: the root heading more toward south.
+            bool pickHigh = inclinationDeg >= 0.0 ? northHigh >= northLow : northHigh < northLow;
+            headingRad = pickHigh ? candidateHigh : candidateLow;
         }
 
         inertialDirection = north * Math.Cos(headingRad) + east * Math.Sin(headingRad);

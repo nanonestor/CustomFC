@@ -15,7 +15,31 @@ internal sealed record CustomFCSettingsData(
     bool InclinationEcliptic,
     float InclinationDeg,
     float DirectAzimuthDeg,
-    float[] ArrowLineColor);
+    float[] ArrowLineColor,
+    bool ShowSettings,
+    bool ShowNav,
+    bool ShowPre,
+    bool ShowFc,
+    bool ShowDock,
+    bool MasterEnabled,
+    bool NavballFree,
+    bool ButtonsBlink = true,
+    float[]? CrosshairColor = null,
+    float[]? TransverseArrowColor = null,
+    float[]? VelocityArrowColor = null,
+    float[]? ThrusterDotColor = null,
+    float? LineThickness = null,
+    int? DockFovIndex = null,
+    int? DockSizeIndex = null,
+    int? DockUiScaleIndex = null,
+    float? DockDotHoldSeconds = null,
+    bool? DockShowTransverseArrow = null,
+    bool? DockShowVelocityArrow = null,
+    bool? DockShowRotationBars = null,
+    bool? DockReverseThrusterDots = null,
+    bool? DockShowYShape = null,
+    bool? DockShowSettings = null,
+    bool? DockShowOffsetArrows = null);
 
 internal static class CustomFCSettings {
     private static readonly string SettingsFilePath = Path.Combine(
@@ -58,4 +82,11 @@ internal static class CustomFCSettings {
     public static float4 ToFloat4(float[] color) => color.Length == 4
         ? new float4(color[0], color[1], color[2], color[3])
         : new float4(1f, 0f, 0f, 1f);
+
+    // RGB values for the docking cam color pickers. Null when the saved value is missing or malformed.
+    public static float[] ToArray(float3 rgb) => [rgb.X, rgb.Y, rgb.Z];
+
+    public static float3? ToFloat3(float[]? rgb) => rgb is { Length: 3 }
+        ? new float3(rgb[0], rgb[1], rgb[2])
+        : null;
 }

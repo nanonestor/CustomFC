@@ -61,12 +61,6 @@ static class CustomFCModes
         CustomTarget: VehicleReferenceFrame.Lvlh.QuaternionToEulerAngles(FlightComputerAttitudeTrackTargetEx.YAW_FLIP) + new double3(0, (MathF.PI / 6)-MathF.PI, 0));
 
 
-    public static readonly FlightMode STAR_Rate = new("RATE",
-        FlightComputerAttitudeTrackTarget.Custom,
-        CustomTarget: VehicleReferenceFrame.EclBody.QuaternionToEulerAngles(FlightComputerAttitudeTrackTargetEx.YAW_FLIP));
-
-
-
 
 
 

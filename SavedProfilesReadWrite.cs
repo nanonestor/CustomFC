@@ -55,8 +55,10 @@ internal static class SavedProfilesReadWrite {
     public static IReadOnlyList<SavedMode> Modes => _modes;
 
     public static void LoadProfiles() {
+        // No file means no saved presets yet. Nothing is written until the user saves one.
         if(!File.Exists(ProfilesFilePath)) {
-            Commit([SeedTestMode()]);
+            _modes = new();
+            LoadError = null;
             return;
         }
         try {
@@ -106,12 +108,4 @@ internal static class SavedProfilesReadWrite {
         _modes = next;
         return true;
     }
-
-    // Seeded on first run so the saved mode path can be tested. It holds the live Prograde direction.
-    private static SavedMode SeedTestMode() =>
-        new("Test PRO", FlightComputerAttitudeTrackTarget.None, VehicleReferenceFrame.VlfBody,
-            FlightComputerRollMode.Decoupled, null,
-            FlightComputerBurnMode.Manual, FlightComputerManualThrustMode.Direct,
-            FlightComputerAttitudeProfile.Balanced.GetDeadband(), FlightComputerAttitudeProfile.Balanced.GetRateLimit(), null,
-            LiveDirection.Prograde);
 }   
